@@ -168,7 +168,7 @@ $('autoBuild').onclick=async()=>{
     if(!Array.isArray(parsed.slides)||!parsed.slides.length)throw new Error('ИИ вернул пустую структуру. Попробуй ещё раз.');
     const sourceParts=parsed.slides.map(x=>String(x.slide_text||''));
     const normalizeText=x=>String(x).replace(/\\s+/g,' ').trim();
-    if(sourceParts.some(x=>!x.trim())||normalizeText(sourceParts.join(''))!==normalizeText(raw)){
+    if(sourceParts.some(x=>!x.trim())||normalizeText(sourceParts.join(' '))!==normalizeText(raw)){
       throw new Error('ИИ изменил или пропустил часть исходного текста. Оригинал оставлен без изменений. Попробуй ещё раз.');
     }
     FOCUS.clear();(Array.isArray(parsed.photo_focus)?parsed.photo_focus:[]).forEach(p=>{if(Number.isInteger(p.photo_index)&&p.photo_index>=1&&p.photo_index<=images.length){FOCUS.set(images[p.photo_index-1],{x:Math.max(0,Math.min(1,Number(p.x)||0.5)),y:Math.max(0,Math.min(1,Number(p.y)||0.5))})}});
