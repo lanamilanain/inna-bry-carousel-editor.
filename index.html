@@ -41,6 +41,7 @@ button.sec{background:transparent;color:#E4B18E;border:1px solid #745747}
 </style>
 </head>
 <body>
+<div class="app-shell" id="appShell">
 <h1>Карусели @inna.bry</h1>
 <div class="card">
 <h2>ИИ · Автосборка</h2>
@@ -162,7 +163,7 @@ $('autoBuild').onclick=async()=>{
     if(!Array.isArray(parsed.slides)||!parsed.slides.length)throw new Error('ИИ вернул пустую структуру. Попробуй ещё раз.');
     const draft=parsed.slides.map((s,draftIndex)=>{
       const title=String(s.title||'').trim()||'Новый слайд';
-      const body=Array.isArray(s.body)?s.body.map(x=>String(x)).join('\n'):String(s.body||'');
+      const body=Array.isArray(s.body)?s.body.map(x=>String(x)).join('\n\n'):String(s.body||'');
       let photoList=Array.isArray(s.photo_indices)?s.photo_indices.filter(x=>Number.isInteger(x)&&x>=1&&x<=images.length):[];if(draftIndex===0&&!photoList.length)photoList=[1];const photos=photoList.join(' ');
       const callout=s.callout?'\n> '+String(s.callout):'';
       const cta=s.cta?'\nкнопка: '+String(s.cta):'';
@@ -321,5 +322,6 @@ $('share').onclick=async()=>{
   alert('Нажми на слайд, удерживай, «Добавить в Фото».');
 };
 </script>
+</div>
 </body>
 </html>
