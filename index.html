@@ -50,7 +50,7 @@ button.sec{background:transparent;color:#E4B18E;border:1px solid #745747}
 <button class="sec" id="testGemini">Проверить подключение</button>
 <p class="hint" id="aiStatus" role="status" aria-live="polite"></p>
 <button id="autoBuild">Разложить текст и фото с ИИ</button>
-<p class="hint">ИИ предложит структуру, напишет текст слайдов и выберет фотографии из загруженных. Результат можно отредактировать перед сборкой.</p>
+<p class="hint">После автосборки весь текст останется в этом поле: исправь заголовки и абзацы прямо здесь, затем нажми «Собрать карусель» ещё раз. Фото можно заменить, удалив их из списка и загрузив заново. Перед экспортом проверь последний слайд.</p>
 </div>
 
 
@@ -208,29 +208,33 @@ function smartRect(im,ar){
 function cover(c,im,x,y,w,h){const r=smartRect(im,w/h);c.drawImage(im,r[0],r[1],r[2],r[3],x,y,w,h)}
 
 function lay(c,P,y0,draw){
-  let hs=80,lines;
-  for(const s of [80,70,62]){hs=s;lines=wrap(c,P.head,900,F(s,'OvR'),-0.03*s);if(lines.length<=(s==80?2:3))break}
-  const ls=-0.03*hs,step=0.85*hs,bf0=y0+hs*0.8,bl=bf0+(lines.length-1)*step;
-  const hf=F(hs,'OvR'),xe=M+tw(c,lines[lines.length-1],hf,ls);
+  let hs=80,lines=[];
+  if(P.head){
+    for(const s of [80,70,62]){hs=s;lines=wrap(c,P.head,900,F(s,'OvR'),-0.03*s);if(lines.length<=(s==80?2:3))break}
+  }
+  const ls=-0.03*hs,step=0.85*hs,bf0=y0+hs*0.8,bl=lines.length?bf0+(lines.length-1)*step:bf0;
+  const hf=F(hs,'OvR'),last=lines.length?lines[lines.length-1]:'';
+  const xe=lines.length?M+tw(c,last,hf,ls):M;
   let wf='',ww=0,wx=M,wy=bl,wb=bl;
   if(P.word){
-    let ws=P.word.length>=10?235:270;
-    for(;ws>120;ws-=10){wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;if(ww<=900)break}
-    if(lines.length>=2&&xe+10+ww<=1010){wx=xe+10;wy=bl+8}else{wy=bl+Math.round(hs*0.95);wx=Math.max(M,990-ww)}
+    let ws=P.head?235:260;
+    const room=P.head?Math.max(105,1010-xe-10):900;
+    for(;ws>78;ws-=4){wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;if(ww<=room)break}
+    if(P.head){wx=xe+10;wy=bl+8}
+    else {wx=M;wy=bf0+Math.max(0,ws*.12)}
     c.font=wf;wb=wy+c.measureText(P.word).actualBoundingBoxDescent;
   }
   if(draw){
-    if(P.word)dt(c,P.word,wx,wy,wf,0,C.w);
     lines.forEach((l,k)=>dt(c,l,M,bf0+k*step,hf,ls,C.h));
+    if(P.word)dt(c,P.word,wx,wy,wf,0,C.w);
   }
-  let y=Math.max(wb,bl+hs*0.22)+36;
+  let y=Math.max(lines.length?bl+hs*.22:bf0,wb)+36;
   for(const l of P.body){
     if(!l.trim()){y+=18;continue}
     for(const x of wrap(c,l,900,F(32,'OvR'),-0.48)){if(draw)dt(c,x,M,y+26,F(32,'OvR'),-0.48,C.t);y+=37}
   }
   return y;
 }
-
 function slide(block,i,n,auto){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const c=cv.getContext('2d');c.textBaseline='alphabetic';
@@ -246,15 +250,15 @@ function slide(block,i,n,auto){
   const title=(L.shift()||'').trim();
   const m=title.match(/\*([^*]+)\*/);
   let word=m?m[1]:'',head=title.replace(/\*[^*]+\*/,'').replace(/\s+/g,' ').trim();
-  if(!word){const ws=head.split(' ');word=ws.pop();head=ws.join(' ')}
-  if(!head){head=word;word=''}
+  if(!m&&title.length<=16){word=title;head=''}
+  else if(!word){const ws=head.split(' ');word=ws.pop();head=ws.join(' ')}
   let callout=[],pill='',body=[];
   L.forEach(l=>{if(/^>/.test(l))callout.push(l.replace(/^>\s*/,''));else if(/^кнопка:/i.test(l))pill=l.replace(/^кнопка:\s*/i,'');else body.push(l)});
   while(body.length&&!body[body.length-1].trim())body.pop();
   const P={head,word,body};
   let bh=0,cl=[];
   if(callout.length){cl=wrap(c,callout.join(' '),900-4-56,F(32,'OvR'),-0.48);bh=cl.length*37+52}
-  else if(pill)bh=100;
+  else if(pill)bh=140;
   const topB=1275-bh;
   const limit=bh?topB-45:(full?1290:1330);
   const h=lay(c,P,0,false);
@@ -272,8 +276,7 @@ function slide(block,i,n,auto){
     y0=615+Math.min(Math.max(limit-615-h,0)/2,40);
   }else if(im){
     c.save();rr(c,M,120,900,450,18);c.clip();
-    if(im.height>im.width*0.95){c.fillStyle=C.bg;c.fillRect(M,120,900,450);const k=450/im.height,w=im.width*k;c.drawImage(im,M+(900-w)/2,120,w,450)}
-    else cover(c,im,M,120,900,450,0.3);
+    cover(c,im,M,120,900,450);
     c.restore();
     c.strokeStyle=C.fr;c.lineWidth=3;rr(c,M+1.5,121.5,897,447,17);c.stroke();
     y0=615+Math.min(Math.max(limit-615-h,0)/2,40);
@@ -284,9 +287,9 @@ function slide(block,i,n,auto){
     c.fillStyle=C.w;c.fillRect(M,topB,4,bh);
     cl.forEach((l,k)=>dt(c,l,M+4+28,topB+26+26+k*37,F(32,'OvR'),-0.48,C.t));
   }else if(pill){
-    const f=F(38,'OvB'),w=tw(c,pill,f,0)+120,x=(W-w)/2;
-    c.fillStyle=C.pill;rr(c,x,topB,w,100,50);c.fill();
-    dt(c,pill,x+60,topB+65,f,0,C.bg);
+    const f=F(32,'OvB'),lines=wrap(c,pill,820,f,0),boxH=Math.max(88,lines.length*40+34);
+    c.fillStyle=C.pill;rr(c,M,topB,900,Math.min(140,boxH),18);c.fill();
+    lines.forEach((line,k)=>dt(c,line,M+34,topB+38+k*40,f,0,C.bg));
   }
   c.textBaseline='middle';
   dt(c,$('handle').value,M,65,F(24,'OvL'),0,C.t);
