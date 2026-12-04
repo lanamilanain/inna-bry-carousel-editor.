@@ -159,12 +159,13 @@ $('autoBuild').onclick=async()=>{
   if(!images.length){status.textContent='Сначала загрузи фотографии.';return}
   button.disabled=true;button.textContent='ИИ анализирует текст и фотографии…';status.textContent='Готовлю изображения для анализа…';
   try{
-    const parts=[{text:'Ты — редактор Instagram-каруселей личного блога INNA.BRY. Следуй правилам: найди одну сильную конкретную идею; первый слайд — ясный хук без кликбейта; каждый следующий слайд добавляет новую мысль; не повторяйся; финал закрывает смысл и содержит максимум один уместный CTA. Тон разговорный, умный, естественный, от первого лица только если исходник это поддерживает. Не выдумывай факты и личный опыт. Не используй слова «нежность», «характер» и выражение «в деталях». Сохрани факты, смысл и оговорки исходного текста. Создай примерно 5–10 слайдов, но выбери число по объёму. Для удобства чтения разбивай текст каждого слайда на 2–4 коротких смысловых абзаца: каждый отдельный элемент массива body — самостоятельный блок, не склеивай разные мысли в один длинный абзац. Оставляй короткие абзацы и воздух между ними. Верни ТОЛЬКО JSON вида {"slides":[{"title":"Заголовок","body":["абзац 1","абзац 2"],"photo_indices":[1],"callout":"","cta":""}]}. Нумерация фотографий начинается с 1. ОБЯЗАТЕЛЬНО назначь обложке (первому слайду) от 2 до 4 фотографий, если загружено достаточно изображений. Обложка должна быть визуально выразительной фотокомпозицией/коллажем, а не одним маленьким фото среди пустого пространства. Подбирай снимки по теме всей карусели, разнообразию ракурсов и совместимости изображений; если загружено только одно фото, используй его. Для остальных слайдов выбирай фото по содержанию, не добавляй фото насильно; если фото не подходит, photo_indices оставь пустым массивом. Максимум 4 фото на любой слайд. Не добавляй markdown. Исходный текст:\n'+raw+'\n\nДалее приложены фотографии по порядку загрузки. Оцени их содержание и подбери номера к слайдам.'}];
+    const parts=[{text:'Ты — редактор Instagram-каруселей личного блога INNA.BRY. Следуй правилам: найди одну сильную конкретную идею; первый слайд — ясный хук без кликбейта; каждый следующий слайд добавляет новую мысль; не повторяйся; финал закрывает смысл и содержит максимум один уместный CTA. Тон разговорный, умный, естественный, от первого лица только если исходник это поддерживает. Не выдумывай факты и личный опыт. Не используй слова «нежность», «характер» и выражение «в деталях». Сохрани факты, смысл и оговорки исходного текста. Создай примерно 5–10 слайдов, но выбери число по объёму. Для удобства чтения разбивай текст каждого слайда на 2–4 коротких смысловых абзаца: каждый отдельный элемент массива body — самостоятельный блок, не склеивай разные мысли в один длинный абзац. Оставляй короткие абзацы и воздух между ними. Верни ТОЛЬКО JSON вида {"slides":[{"title":"Заголовок","body":["абзац 1","абзац 2"],"photo_indices":[1],"callout":"","cta":""}]}. Нумерация фотографий начинается с 1. ОБЯЗАТЕЛЬНО назначь обложке (первому слайду) от 2 до 4 фотографий, если загружено достаточно изображений. Обложка должна быть визуально выразительной фотокомпозицией/коллажем, а не одним маленьким фото среди пустого пространства. Подбирай снимки по теме всей карусели, разнообразию ракурсов и совместимости изображений; если загружено только одно фото, используй его. Для остальных слайдов выбирай фото по содержанию, не добавляй фото насильно; если фото не подходит, photo_indices оставь пустым массивом. Максимум 4 фото на любой слайд. Заголовки делай короткими и естественными: обычная часть заголовка набирается прямым шрифтом, последнее ключевое слово выделяется крупным рукописным шрифтом; если заголовок очень короткий (одно-два слова), оставь его целиком рукописным. Не делай весь длинный заголовок рукописным. Дополнительно верни photo_focus — массив объектов для КАЖДОГО использованного фото: {"photo_index":1,"x":0.5,"y":0.4}, где x и y — координаты главного объекта/лица в диапазоне 0–1 относительно исходного изображения. Указывай точку так, чтобы главный объект не обрезался при заполнении рамки. Верни поле photo_focus на верхнем уровне JSON. Не добавляй markdown. Исходный текст:\n'+raw+'\n\nДалее приложены фотографии по порядку загрузки. Оцени их содержание и подбери номера к слайдам.'}];
     for(let i=0;i<images.length;i++){status.textContent='Анализирую фото '+(i+1)+' из '+images.length+'…';parts.push({text:'Фотография №'+(i+1)});parts.push(await imagePart(images[i]));}
     status.textContent='Собираю структуру…';
     const answer=await geminiRequest(parts);
     const parsed=JSON.parse(answer.replace(/^```(?:json)?/,'').replace(/```$/,'').trim());
     if(!Array.isArray(parsed.slides)||!parsed.slides.length)throw new Error('ИИ вернул пустую структуру. Попробуй ещё раз.');
+    FOCUS.clear();(Array.isArray(parsed.photo_focus)?parsed.photo_focus:[]).forEach(p=>{if(Number.isInteger(p.photo_index)&&p.photo_index>=1&&p.photo_index<=images.length){FOCUS.set(images[p.photo_index-1],{x:Math.max(0,Math.min(1,Number(p.x)||0.5)),y:Math.max(0,Math.min(1,Number(p.y)||0.5))})}});
     const draft=parsed.slides.map((s,draftIndex)=>{
       const title=String(s.title||'').trim()||'Новый слайд';
       const body=Array.isArray(s.body)?s.body.map(x=>String(x)).join('\n\n'):String(s.body||'');
@@ -185,30 +186,16 @@ function tw(c,s,f,ls){c.font=f;let w=0;for(const ch of s)w+=c.measureText(ch).wi
 function dt(c,s,x,y,f,ls,col){c.font=f;c.fillStyle=col;if(!ls){c.fillText(s,x,y);return}for(const ch of s){c.fillText(ch,x,y);x+=c.measureText(ch).width+ls}}
 function wrap(c,s,max,f,ls){const o=[];let l='';for(const w of s.split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(tw(c,t,f,ls)>max&&l){o.push(l);l=w}else l=t}if(l)o.push(l);return o}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-const SC=new Map();
+const FOCUS=new Map();
 function smartRect(im,ar){
-  const key=im.src+'|'+ar.toFixed(3);if(SC.has(key))return SC.get(key);
-  const iw=im.width,ih=im.height,k=Math.min(1,96/Math.max(iw,ih)),aw=Math.max(8,Math.round(iw*k)),ah=Math.max(8,Math.round(ih*k));
-  const t=document.createElement('canvas');t.width=aw;t.height=ah;
-  const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,aw,ah);
-  const d=x.getImageData(0,0,aw,ah).data,n=aw*ah,L=new Float32Array(n),s=new Float32Array(n);
-  for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];L[i]=.299*r+.587*g+.114*b;const cb=128-.169*r-.331*g+.5*b,cr=128+.5*r-.419*g-.081*b;s[i]=(cb>77&&cb<127&&cr>133&&cr<173&&L[i]>40)?1.6:0}
-  for(let yy=0;yy<ah-1;yy++)for(let xx=0;xx<aw-1;xx++){const i=yy*aw+xx;s[i]+=(Math.abs(L[i]-L[i+1])+Math.abs(L[i]-L[i+aw]))/255*.9}
-  const ia=iw/ih;let sx=0,sy=0,sw=iw,sh=ih;
-  if(ia>ar){
-    sw=ih*ar;const win=Math.max(1,Math.round(aw*ar/ia)),col=new Float32Array(aw);
-    for(let yy=0;yy<ah;yy++)for(let xx=0;xx<aw;xx++)col[xx]+=s[yy*aw+xx];
-    let best=0,bs=-1;
-    for(let b=0;b+win<=aw;b++){let v=0;for(let j=b;j<b+win;j++)v+=col[j];const off=Math.abs(b+win/2-aw/2)/aw;v*=1-.15*off;if(v>bs){bs=v;best=b}}
-    sx=Math.min(best/aw*iw,iw-sw);
-  }else if(ia<ar){
-    sh=iw/ar;const win=Math.max(1,Math.round(ah*ia/ar)),row=new Float32Array(ah);
-    for(let yy=0;yy<ah;yy++){let v=0;for(let xx=0;xx<aw;xx++)v+=s[yy*aw+xx];row[yy]=v*(1.25-.5*yy/ah)}
-    let best=0,bs=-1;
-    for(let b=0;b+win<=ah;b++){let v=0;for(let j=b;j<b+win;j++)v+=row[j];if(v>bs){bs=v;best=b}}
-    sy=Math.min(Math.max(0,(best-win*.06)/ah*ih),ih-sh);
-  }
-  const r=[sx,sy,sw,sh];SC.set(key,r);return r;
+  const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+  let sw=iw,sh=ih,sx=0,sy=0;
+  if(iw/ih>ar){sw=ih*ar}else{sh=iw/ar}
+  const f=FOCUS.get(im)||{x:0.5,y:0.5};
+  const fx=Math.max(0,Math.min(1,f.x))*iw,fy=Math.max(0,Math.min(1,f.y))*ih;
+  sx=Math.max(0,Math.min(iw-sw,fx-sw/2));
+  sy=Math.max(0,Math.min(ih-sh,fy-sh/2));
+  return [sx,sy,sw,sh];
 }
 function cover(c,im,x,y,w,h){const r=smartRect(im,w/h);c.drawImage(im,r[0],r[1],r[2],r[3],x,y,w,h)}
 
@@ -222,10 +209,11 @@ function lay(c,P,y0,draw){
   const xe=lines.length?M+tw(c,last,hf,ls):M;
   let wf='',ww=0,wx=M,wy=bl,wb=bl;
   if(P.word){
-    let ws=P.head?235:260;
-    const room=P.head?Math.max(105,1010-xe-10):900;
-    for(;ws>78;ws-=4){wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;if(ww<=room)break}
-    if(P.head){wx=xe+10;wy=bl+8}
+    let ws=210;
+    const room=900;
+    wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;
+    if(ww>room){ws=Math.max(145,ws*room/ww);wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width}
+    if(P.head){wx=M;wy=bl+hs*1.02}
     else {wx=M;wy=bf0+Math.max(0,ws*.12)}
     c.font=wf;wb=wy+c.measureText(P.word).actualBoundingBoxDescent;
   }
