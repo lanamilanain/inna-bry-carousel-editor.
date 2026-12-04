@@ -157,7 +157,7 @@ $('autoBuild').onclick=async()=>{
     }).join('\n---\n');
     $('txt').value=draft;$('txt').dispatchEvent(new Event('input'));
     status.textContent='Готово: '+parsed.slides.length+' слайдов. Собираю изображения…';
-    $('go').click();
+    await $('go').onclick();
     $('out').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){status.textContent='Не удалось собрать: '+e.message}
   finally{button.disabled=false;button.textContent='Разложить текст и фото с ИИ'}
