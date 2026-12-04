@@ -13,14 +13,18 @@
 :root{--bg:#17110E;--fg:#F2E8DA;--mut:#B5A69A;--card:#211915;--line:#514138;--ac:#C16A3C;--gold:#D5A35F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 html{background:var(--bg);scroll-padding-top:calc(env(safe-area-inset-top,0px) + 16px);-webkit-text-size-adjust:100%}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 'OvR',-apple-system,BlinkMacSystemFont,sans-serif;height:100%;overflow:hidden}\n.app-shell{position:fixed;inset:0;width:100%;max-width:760px;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 22px) 16px calc(env(safe-area-inset-bottom,0px) + 44px);scrollbar-width:none}\n.app-shell::-webkit-scrollbar{display:none}
+html,body{width:100%;min-width:0;max-width:100%;min-height:100%;margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 'OvR',-apple-system,BlinkMacSystemFont,sans-serif;overflow-y:auto}
+.app-shell{position:relative;width:100%;max-width:620px;min-width:0;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 28px);overflow:visible}
+.app-shell *{min-width:0;max-width:100%}
+
 body:before{content:'INNA.BRY  /  STUDIO';display:block;color:var(--gold);font:12px/1.2 'OvB',sans-serif;letter-spacing:.19em;margin:4px 0 16px}
-h1{font:clamp(34px,9vw,48px)/1.04 'OvR',Georgia,serif;letter-spacing:-.045em;margin:0 0 24px;color:#F5EBDD}
+h1{font:clamp(28px,7vw,40px)/1.08 'OvR',Georgia,serif;letter-spacing:-.035em;margin:0 0 18px;color:#F5EBDD;overflow-wrap:anywhere}
 h2{font:12px/1.35 'OvB',sans-serif;margin:0 0 16px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.14em}
-.card{background:var(--card);border:1px solid rgba(213,163,95,.16);border-radius:8px;padding:18px;margin:0 0 14px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.card{width:100%;background:var(--card);border:1px solid rgba(213,163,95,.16);border-radius:10px;padding:15px;margin:0 0 12px;box-shadow:0 6px 18px rgba(0,0,0,.10)}
 label{display:block;font:13px/1.4 'OvB',sans-serif;color:#D6C4B2;margin:18px 0 7px}
 textarea,input[type=text],input[type=password]{display:block;width:100%;max-width:100%;font:16px/1.6 'OvR',sans-serif;color:var(--fg);background:#120D0A;border:1px solid #5C493D;border-radius:6px;padding:16px;outline:none;box-shadow:none;appearance:none;-webkit-appearance:none}
-textarea{min-height:48svh;height:48svh;max-height:68svh;resize:vertical;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain}
+textarea{min-height:32svh;height:32svh;max-height:42svh;resize:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain}
 textarea::placeholder,input::placeholder{color:#8E7D70;opacity:1}
 textarea:focus,input:focus{border-color:#C8875E;box-shadow:0 0 0 3px rgba(193,106,60,.14)}
 input[type=file]{display:block;width:100%;max-width:100%;font:14px 'OvR',sans-serif;color:var(--mut);margin:8px 0 14px}
@@ -36,8 +40,8 @@ button.sec{background:transparent;color:#E4B18E;border:1px solid #745747}
 .out{margin-top:22px}
 .out img{width:100%;display:block;border-radius:5px;margin-bottom:8px}
 .out p{margin:0 0 18px;font-size:13px;color:var(--mut)}
-@media(max-width:420px){.app-shell{padding-left:12px;padding-right:12px}.card{padding:16px}textarea{min-height:52svh;height:52svh;font-size:17px;line-height:1.58;padding:15px}}
-@media(min-width:600px){.app-shell{padding:40px 28px 64px}h1{font-size:52px}.card{padding:26px}textarea{min-height:420px;height:420px}}
+@media(max-width:420px){.app-shell{padding-left:12px;padding-right:12px}.card{padding:13px;margin-bottom:10px}h1{font-size:clamp(27px,7vw,34px);margin-bottom:16px}h2{margin-bottom:12px}label{margin-top:14px}textarea{min-height:30svh;height:30svh;max-height:38svh;font-size:16px;line-height:1.5;padding:12px}button{min-height:50px;padding:13px 14px}.hint{font-size:12px;line-height:1.45}}
+@media(min-width:600px){.app-shell{padding:28px 24px 48px}h1{font-size:42px}.card{padding:20px}textarea{min-height:320px;height:320px}}
 </style>
 </head>
 <body>
