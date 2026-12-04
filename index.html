@@ -67,14 +67,27 @@ $('clr').onclick=()=>{images=[];$('thumbs').innerHTML=''};
 try{const t=localStorage.getItem('inna-text');if(t)$('txt').value=t}catch(e){}
 $('txt').oninput=()=>{try{localStorage.setItem('inna-text',$('txt').value)}catch(e){}};
 
-$('imgs').onchange=async e=>{
-  for(const f of [...e.target.files]){
-    const u=URL.createObjectURL(f),im=new Image();im.src=u;
-    try{await im.decode()}catch(_){continue}
-    images.push(im);
-    const d=document.createElement('div');d.innerHTML='<span>'+images.length+'</span>';
-    const t=document.createElement('img');t.src=u;d.appendChild(t);$('thumbs').appendChild(d);
-  }
+$('imgs').onchange=e=>{
+  const selected=[...e.target.files];
+  if(!selected.length)return;
+  let loaded=0,failed=0;
+  selected.forEach(file=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      images.push(im);
+      const d=document.createElement('div');
+      const badge=document.createElement('span');badge.textContent=images.length;
+      const thumb=document.createElement('img');thumb.src=url;thumb.alt='Фото '+images.length;
+      d.append(badge,thumb);$('thumbs').appendChild(d);
+      loaded++;
+      if(loaded+failed===selected.length && failed)alert('Не удалось открыть '+failed+' фото. Попробуй сохранить их как JPEG или PNG и добавить снова.');
+    };
+    im.onerror=()=>{
+      failed++;
+      if(loaded+failed===selected.length)alert('Не удалось открыть выбранные фото. Попробуй добавить изображения в формате JPEG или PNG.');
+    };
+    im.src=url;
+  });
   e.target.value='';
 };
 
