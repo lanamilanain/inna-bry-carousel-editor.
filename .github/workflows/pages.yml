@@ -1,4 +1,5 @@
 name: Deploy carousel editor to GitHub Pages
+# Fresh deployment run avoids duplicate artifacts left by the failed retry.
 
 on:
   push:
