@@ -103,7 +103,7 @@ $('imgs').onchange=e=>{
 };
 
 
-const geminiModel='gemini-2.5-flash';
+const geminiModel='gemini-3.5-flash-lite';
 function getGeminiKey(){return $('geminiKey').value.trim()}
 async function geminiRequest(parts){
   const key=getGeminiKey();
