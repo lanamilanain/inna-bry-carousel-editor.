@@ -336,13 +336,6 @@ function slide(block,i,n,auto){
   if(i<n-1){const label='листай →';dt(c,label,990-tw(c,label,F(26,'OvR'),0),1350,F(26,'OvR'),0,C.t)}
   return cv;
 }
-  c.textBaseline='middle';
-  dt(c,$('handle').value,M,65,F(24,'OvL'),0,C.t);
-  const pg=(i+1)+' / '+n;dt(c,pg,990-tw(c,pg,F(24,'OvL'),0),65,F(24,'OvL'),0,C.t);
-  dt(c,$('save').value,M,1350,F(26,'OvL'),0,C.t);
-  if(i<n-1){const s='листай →';dt(c,s,990-tw(c,s,F(26,'OvR'),0),1350,F(26,'OvR'),0,C.t)}
-  return cv;
-}
 
 $('go').onclick=async()=>{
   const raw=$('txt').value.trim();
