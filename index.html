@@ -104,9 +104,18 @@ $('imgs').onchange=e=>{
     const url=URL.createObjectURL(file),im=new Image();
     im.onload=()=>{
       images.push(im);
+      detectSmartFocus(im);
       const d=document.createElement('div');
       const badge=document.createElement('span');badge.textContent=images.length;
       const thumb=document.createElement('img');thumb.src=url;thumb.alt='Фото '+images.length;
+      thumb.title='Нажми на точку, которую важно сохранить при обрезке';
+      thumb.style.cursor='crosshair';
+      thumb.addEventListener('click',e=>{
+        const r=thumb.getBoundingClientRect();
+        FOCUS.set(im,{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),manual:true});
+        d.style.outline='2px solid #FF9B17';
+        d.title='Точка фокуса выбрана';
+      });
       d.append(badge,thumb);$('thumbs').appendChild(d);
       loaded++;
       if(loaded+failed===selected.length && failed)alert('Не удалось открыть '+failed+' фото. Попробуй сохранить их как JPEG или PNG и добавить снова.');
@@ -190,6 +199,18 @@ function dt(c,s,x,y,f,ls,col){c.font=f;c.fillStyle=col;if(!ls){c.fillText(s,x,y)
 function wrap(c,s,max,f,ls){const o=[];let l='';for(const w of s.split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(tw(c,t,f,ls)>max&&l){o.push(l);l=w}else l=t}if(l)o.push(l);return o}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 const FOCUS=new Map();
+async function detectSmartFocus(im){
+  try{
+    if(!('FaceDetector' in window))return;
+    const detector=new FaceDetector({fastMode:true,maxDetectedFaces:8});
+    const faces=await detector.detect(im);
+    if(!faces.length)return;
+    const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+    const weighted=faces.map(f=>{const b=f.boundingBox;const area=b.width*b.height;return {x:(b.x+b.width/2)/iw,y:(b.y+b.height/2)/ih,w:area}});
+    const total=weighted.reduce((a,f)=>a+f.w,0);
+    FOCUS.set(im,{x:weighted.reduce((a,f)=>a+f.x*f.w,0)/total,y:weighted.reduce((a,f)=>a+f.y*f.w,0)/total,automatic:true});
+  }catch(e){}
+}
 function smartRect(im,ar){
   const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
   let sw=iw,sh=ih,sx=0,sy=0;
@@ -256,45 +277,41 @@ function slide(block,i,n,auto){
   const subscribeEnabled=$('subscribeEnabled')?.checked&&i===n-1;
   const subscribeText=$('subscribeText')?.value.trim()||'Подписаться на @INNA.BRY';
   const buttonText=pill||(subscribeEnabled?subscribeText:'');
-  let bh=0,cl=[];
-  if(callout.length){cl=wrap(c,callout.join(' '),900-4-56,F(32,'OvR'),-0.48);bh=cl.length*37+52+(calloutLabel?42:0);}
-  if(buttonText)bh+=Math.max(112,wrap(c,buttonText,820,F(32,'OvB'),0).length*40+34)+24;
-  const topB=1275-bh;
-  const limit=bh?topB-45:(full?1290:1330);
+  const cl=callout.length?wrap(c,callout.join(' '),900-4-56,F(32,'OvR'),-0.48):[];
+  const calloutH=cl.length?cl.length*37+52+(calloutLabel?42:0):0;
+  const buttonLines=buttonText?wrap(c,buttonText,820,F(32,'OvB'),0):[];
+  const buttonH=buttonText?Math.max(88,buttonLines.length*40+34):0;
+  const gapCallout=cl.length?24:0,gapButton=buttonText?24:0;
+  const footerTop=1290,contentBottom=footerTop-24;
+  const contentH=calloutH+gapCallout+buttonH+gapButton;
   const h=lay(c,P,0,false);
   let y0;
   if(im&&full){
-    cover(c,im,0,0,W,H,0.25);
+    cover(c,im,0,0,W,H);
     const g=c.createLinearGradient(0,H*0.6,0,H);
     g.addColorStop(0,'rgba(20,13,10,0)');g.addColorStop(0.55,'rgba(20,13,10,0.88)');g.addColorStop(1,'#140D0A');
     c.fillStyle=g;c.fillRect(0,H*0.6,W,H*0.4);
-    y0=limit-h;
-  }else if(ims.length>1){
-    const g=16,X=M,Y=120,Wd=900,Hd=450,w=(Wd-g)/2,hh=(Hd-g)/2;
-    const cells=ims.length==2?[[X,Y,w,Hd],[X+w+g,Y,w,Hd]]:ims.length==3?[[X,Y,w,hh],[X,Y+hh+g,w,hh],[X+w+g,Y,w,Hd]]:[[X,Y,w,hh],[X+w+g,Y,w,hh],[X,Y+hh+g,w,hh],[X+w+g,Y+hh+g,w,hh]];
-    cells.forEach((q,k)=>{c.save();rr(c,q[0],q[1],q[2],q[3],16);c.clip();cover(c,ims[k],q[0],q[1],q[2],q[3],0.25);c.restore();c.strokeStyle=C.fr;c.lineWidth=3;rr(c,q[0]+1.5,q[1]+1.5,q[2]-3,q[3]-3,15);c.stroke()});
-    y0=615+Math.min(Math.max(limit-615-h,0)/2,40);
-  }else if(im){
-    c.save();rr(c,M,120,900,450,18);c.clip();
-    cover(c,im,M,120,900,450);
-    c.restore();
-    c.strokeStyle=C.fr;c.lineWidth=3;rr(c,M+1.5,121.5,897,447,17);c.stroke();
-    y0=615+Math.min(Math.max(limit-615-h,0)/2,40);
-  }else y0=Math.max(150,115+(limit-115-h)/2);
-  lay(c,P,y0,true);
-  let boxY=topB;
+    y0=contentBottom-contentH-h;
+  }else{
+    const imageBottom=im?615:150;
+    const available=contentBottom-imageBottom;
+    const total=h+contentH;
+    y0=imageBottom+Math.max(12,(available-total)/2);
+    if(total>available)y0=imageBottom+12;
+  }
+  const bodyBottom=lay(c,P,y0,true);
+  let boxY=bodyBottom+gapCallout;
   if(cl.length){
-    const calloutH=cl.length*37+52+(calloutLabel?42:0);
     c.fillStyle='rgba(143,48,26,0.28)';c.fillRect(M,boxY,900,calloutH);
     c.fillStyle=C.w;c.fillRect(M,boxY,4,calloutH);
     if(calloutLabel)dt(c,'[ '+calloutLabel+' ]',M+38,boxY+38,F(27,'OvB'),0,C.h);
-    cl.forEach((l,k)=>dt(c,l,M+38,boxY+(calloutLabel?82:52)+k*37,F(32,'OvR'),-0.48,C.t));
-    boxY+=calloutH+20;
+    cl.forEach((line,k)=>dt(c,line,M+38,boxY+(calloutLabel?82:52)+k*37,F(32,'OvR'),-0.48,C.t));
+    boxY+=calloutH+gapButton;
   }
   if(buttonText){
-    const f=F(32,'OvB'),lines=wrap(c,buttonText,820,f,0),boxH=Math.max(88,lines.length*40+34);
-    c.fillStyle=C.h;rr(c,M,boxY,900,Math.min(140,boxH),44);c.fill();
-    lines.forEach((line,k)=>dt(c,line,M+34,boxY+38+k*40,f,0,C.bg));
+    const f=F(32,'OvB');
+    c.fillStyle=C.h;rr(c,M,boxY,900,buttonH,44);c.fill();
+    buttonLines.forEach((line,k)=>dt(c,line,M+34,boxY+38+k*40,f,0,C.bg));
   }
   c.textBaseline='middle';
   dt(c,$('handle').value,M,65,F(24,'OvL'),0,C.t);
