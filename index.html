@@ -38,7 +38,8 @@ button.sec{background:transparent;color:#E4B18E;border:1px solid #745747}
 .thumbs img{width:100%;height:100%;object-fit:cover}
 .thumbs span{position:absolute;left:0;top:0;background:var(--ac);color:#fff;font:11px 'OvB',sans-serif;padding:2px 6px}
 .out{margin-top:22px}
-.out img{width:100%;display:block;border-radius:5px;margin-bottom:8px}
+.out canvas{width:100%;height:auto;display:block;border-radius:5px;margin:0 0 8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.out .edit-hint{margin:0 0 20px;padding:9px 12px;border:1px solid rgba(255,155,23,.25);border-radius:6px;color:#D8B98D;font-size:12px;line-height:1.45}
 .out p{margin:0 0 18px;font-size:13px;color:var(--mut)}
 @media(max-width:420px){.app-shell{padding-left:12px;padding-right:12px}.card{padding:13px;margin-bottom:10px}h1{font-size:clamp(27px,7vw,34px);margin-bottom:16px}h2{margin-bottom:12px}label{margin-top:14px}textarea{min-height:30svh;height:30svh;max-height:38svh;font-size:16px;line-height:1.5;padding:12px}button{min-height:50px;padding:13px 14px}.hint{font-size:12px;line-height:1.45}}
 @media(min-width:600px){.app-shell{padding:28px 24px 48px}h1{font-size:42px}.card{padding:20px}textarea{min-height:320px;height:320px}}
@@ -47,25 +48,6 @@ button.sec{background:transparent;color:#E4B18E;border:1px solid #745747}
 <body>
 <div class="app-shell" id="appShell">
 <h1>Карусели @inna.bry</h1>
-<details class="card" style="padding:16px">
-<summary style="cursor:pointer;font-weight:700;color:#FFAE45">Правила дизайна INNA.BRY</summary>
-<div style="margin-top:14px;line-height:1.65">
-<p><b>Формат:</b> вертикальная карусель 3:4, 1080 × 1440 px.</p>
-<p><b>Основной шрифт:</b> Overpass. Заголовки — 54 px, основной текст — 32 px.</p>
-<p><b>Рукописный акцент:</b> Alexandra Zeferino Two, 170 px. Использовать для короткой фразы, а не для длинного текста.</p>
-<p><b>Палитра:</b></p>
-<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-<div><span style="display:block;height:28px;border-radius:6px;background:#140D0A;border:1px solid #8F301A"></span><small>Фон<br>#140D0A</small></div>
-<div><span style="display:block;height:28px;border-radius:6px;background:#FF9B17"></span><small>Заголовки<br>#FF9B17</small></div>
-<div><span style="display:block;height:28px;border-radius:6px;background:#B7470B"></span><small>Акцент<br>#B7470B</small></div>
-<div><span style="display:block;height:28px;border-radius:6px;background:#F6CC85"></span><small>Текст<br>#F6CC85</small></div>
-<div><span style="display:block;height:28px;border-radius:6px;background:#8F301A"></span><small>Рамки<br>#8F301A</small></div>
-<div><span style="display:block;height:28px;border-radius:6px;background:#FFAE45"></span><small>Плашки<br>#FFAE45</small></div>
-</div>
-<p><b>Композиция:</b> чистая журнальная подача, свободное пространство, аккуратные рамки и интервалы. Фото не растягивать; при вертикальном кадре сохранять весь важный объект.</p>
-<p><b>Текстовые блоки:</b> плашка располагается после основного текста и отделяется от подписи снизу. Ничего не должно накладываться друг на друга.</p>
-</div>
-</details>
 <div class="card">
 <h2>ИИ · Автосборка</h2>
 <label for="geminiKey">Gemini API-ключ</label>
@@ -111,6 +93,8 @@ const C={bg:'#140D0A',h:'#FF9B17',w:'#B7470B',t:'#F6CC85',fr:'#8F301A',pill:'#FF
 const $=id=>document.getElementById(id);
 const F=(s,f)=>s+'px '+f;
 let images=[],files=[];
+const SLIDE_LAYOUT=new Map();
+let activeDrags=new WeakMap();
 $('clr').onclick=()=>{images=[];$('thumbs').innerHTML=''};
 try{const t=localStorage.getItem('inna-text');if(t)$('txt').value=t}catch(e){}
 $('txt').oninput=()=>{try{localStorage.setItem('inna-text',$('txt').value)}catch(e){}};
@@ -243,33 +227,21 @@ function smartRect(im,ar){
 function cover(c,im,x,y,w,h){const r=smartRect(im,w/h);c.drawImage(im,r[0],r[1],r[2],r[3],x,y,w,h)}
 
 function lay(c,P,y0,draw){
+  const O=P.offsets||{};
   let hs=80,lines=[];
-  if(P.head){
-    for(const size of [84,76,68]){hs=size;lines=wrap(c,P.head,900,F(size,'OvR'),-0.03*size);if(lines.length<=(size===84?2:3))break}
-  }
-  const ls=-0.03*hs,step=0.85*hs,bf0=y0+hs*0.8,bl=lines.length?bf0+(lines.length-1)*step:bf0;
+  if(P.head){for(const size of [84,76,68]){hs=size;lines=wrap(c,P.head,900,F(size,'OvR'),-0.03*size);if(lines.length<=(size===84?2:3))break}}
+  const ls=-0.03*hs,step=0.85*hs,bf0=y0+hs*.8,bl=lines.length?bf0+(lines.length-1)*step:bf0;
   const hf=F(hs,'OvR'),last=lines.length?lines[lines.length-1]:'';
-  const xe=lines.length?M+tw(c,last,hf,ls):M;
   let wf='',ww=0,wx=M,wy=bl,wb=bl;
-  if(P.word){
-    let ws=P.scriptSize||260;
-    const room=900;
-    wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;
-    if(ww>room){ws=Math.max(145,ws*room/ww);wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width}
-    if(P.head){wx=M;wy=bl+hs*1.02}
-    else {wx=M;wy=bf0+Math.max(0,ws*.12)}
-    c.font=wf;wb=wy+c.measureText(P.word).actualBoundingBoxDescent;
-  }
-  if(draw){
-    lines.forEach((l,k)=>dt(c,l,M,bf0+k*step,hf,ls,C.h));
-    if(P.word)dt(c,P.word,wx,wy,wf,0,C.w);
-  }
+  if(P.word){let ws=P.scriptSize||260;wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;if(ww>900){ws=Math.max(145,ws*900/ww);wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width}if(P.head){wx=M;wy=bl+hs*1.02}else{wx=M;wy=bf0+Math.max(0,ws*.12)}c.font=wf;wb=wy+c.measureText(P.word).actualBoundingBoxDescent}
+  const headBox={x:M,y:bf0-hs*.7,w:900,h:Math.max(hs,lines.length*step+hs*.35)};
+  const wordBox={x:wx,y:wy-(P.scriptSize||260)*.85,w:Math.min(900,ww),h:(P.scriptSize||260)*1.2};
+  if(draw&&lines.length){c.save();c.translate(O.head?.x||0,O.head?.y||0);lines.forEach((l,k)=>dt(c,l,M,bf0+k*step,hf,ls,C.h));c.restore()}
+  if(draw&&P.word){c.save();c.translate(O.word?.x||0,O.word?.y||0);dt(c,P.word,wx,wy,wf,0,C.w);c.restore()}
   let y=Math.max(lines.length?bl+hs*.22:bf0,wb)+36;
-  const bodySize=P.bodySize||32,bodyStep=Math.round(bodySize*1.16);
-  for(const l of P.body){
-    if(!l.trim()){y+=14;continue}
-    for(const x of wrap(c,l,900,F(bodySize,'OvR'),-0.48)){if(draw)dt(c,x,M,y+bodySize-4,F(bodySize,'OvR'),-0.48,C.t);y+=bodyStep}
-  }
+  const bodySize=P.bodySize||32,bodyStep=Math.round(bodySize*1.16),bodyTop=y;
+  for(const l of P.body){if(!l.trim()){y+=14;continue}for(const x of wrap(c,l,900,F(bodySize,'OvR'),-.48)){if(draw){c.save();c.translate(O.body?.x||0,O.body?.y||0);dt(c,x,M,y+bodySize-4,F(bodySize,'OvR'),-.48,C.t);c.restore()}y+=bodyStep}}
+  P.boxes={head:headBox,word:wordBox,body:{x:M,y:bodyTop-6,w:900,h:Math.max(36,y-bodyTop)}};
   return y;
 }
 function slide(block,i,n,auto){
@@ -293,7 +265,8 @@ function slide(block,i,n,auto){
   L.forEach(l=>{if(/^>/.test(l))callout.push(l.replace(/^>\s*/,''));else if(/^кнопка:/i.test(l))pill=l.replace(/^кнопка:\s*/i,'');else body.push(l)});
   if(callout.length){const first=callout[0].match(/^\[([^\]]+)\]\s*(.*)$/);if(first){calloutLabel=first[1];callout[0]=first[2];if(!callout[0])callout.shift();}}
   while(body.length&&!body[body.length-1].trim())body.pop();
-  const P={head,word,body,bodySize:32,scriptSize:260};
+  const P={head,word,body,bodySize:32,scriptSize:260,offsets:SLIDE_LAYOUT.get(i)||{}};
+  const imageFrames=[];
   const subscribeEnabled=$('subscribeEnabled')?.checked&&i===n-1;
   const subscribeText=$('subscribeText')?.value.trim()||'Подписаться на @INNA.BRY';
   const buttonText=pill||(subscribeEnabled?subscribeText:'');
@@ -314,12 +287,13 @@ function slide(block,i,n,auto){
       const cells=ims.length===2?[[x,y,ww,frameH],[x+ww+gap,y,ww,frameH]]:
         ims.length===3?[[x,y,ww,hh],[x,y+hh+gap,ww,hh],[x+ww+gap,y,w-ww-gap,frameH]]:
         [[x,y,ww,hh],[x+ww+gap,y,ww,hh],[x,y+hh+gap,ww,hh],[x+ww+gap,y+hh+gap,ww,hh]];
-      cells.forEach((q,k)=>{if(!ims[k])return;c.save();rr(c,q[0],q[1],q[2],q[3],18);c.clip();cover(c,ims[k],q[0],q[1],q[2],q[3]);c.restore();c.strokeStyle=C.fr;c.lineWidth=3;rr(c,q[0]+1.5,q[1]+1.5,q[2]-3,q[3]-3,16);c.stroke()});
+      cells.forEach((q,k)=>{if(!ims[k])return;imageFrames.push({im:ims[k],x:q[0],y:q[1],w:q[2],h:q[3]});c.save();rr(c,q[0],q[1],q[2],q[3],18);c.clip();cover(c,ims[k],q[0],q[1],q[2],q[3]);c.restore();c.strokeStyle=C.fr;c.lineWidth=3;rr(c,q[0]+1.5,q[1]+1.5,q[2]-3,q[3]-3,16);c.stroke()});
     }else{
       const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,ar=iw/ih;
       let x=M,w=900,h=frameH,drawMode='cover';
       if(ar<0.88){w=Math.min(450,frameH*ar);x=(W-w)/2;drawMode='contain'}
       else if(ar<1.18){w=450;x=(W-w)/2;drawMode='contain'}
+      imageFrames.push({im,x,y,w,h});
       c.save();rr(c,x,y,w,h,18);c.clip();
       if(drawMode==='contain'){
         const scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;
@@ -336,12 +310,15 @@ function slide(block,i,n,auto){
   if(y0+lay(c,P,0,false)>stackTop-24 && P.word.length>0)P.scriptSize=230;
   const bodyBottom=lay(c,P,y0,true);
   let boxY=stackTop;
+  const calloutOffset=P.offsets.callout||{x:0,y:0};
+  const calloutBox={x:M,y:boxY,w:900,h:calloutH};
   if(cl.length){
+    c.save();c.translate(calloutOffset.x||0,calloutOffset.y||0);
     c.fillStyle='rgba(143,48,26,0.28)';c.fillRect(M,boxY,900,calloutH);
     c.fillStyle=C.w;c.fillRect(M,boxY,4,calloutH);
     if(calloutLabel)dt(c,'[ '+calloutLabel+' ]',M+38,boxY+38,F(27,'OvB'),0,C.h);
-    cl.forEach((line,k)=>dt(c,line,M+38,boxY+(calloutLabel?82:52)+k*37,F(32,'OvR'),-0.48,C.t));
-    boxY+=calloutH+gapButton;
+    cl.forEach((line,k)=>dt(c,line,M+38,boxY+(calloutLabel?82:52)+k*37,F(32,'OvR'),-.48,C.t));
+    c.restore();boxY+=calloutH+gapButton;
   }
   if(buttonText){
     const f=F(32,'OvB');
@@ -353,7 +330,39 @@ function slide(block,i,n,auto){
   const pg=(i+1)+' / '+n;dt(c,pg,990-tw(c,pg,F(24,'OvL'),0),65,F(24,'OvL'),0,C.t);
   dt(c,$('save').value,M,1350,F(26,'OvL'),0,C.t);
   if(i<n-1){const label='листай →';dt(c,label,990-tw(c,label,F(26,'OvR'),0),1350,F(26,'OvR'),0,C.t)}
+  cv._editMeta={index:i,frames:imageFrames,boxes:{...P.boxes,callout:calloutH?calloutBox:null},calloutOffset};
   return cv;
+}
+
+function enableTouchEditor(canvas,block,index,count,auto,filesRef){
+  let drag=null;
+  const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+  canvas.addEventListener('pointerdown',e=>{
+    const m=canvas._editMeta;if(!m)return;const p=point(e);
+    const frame=m.frames.find(f=>p.x>=f.x&&p.x<=f.x+f.w&&p.y>=f.y&&p.y<=f.y+f.h);
+    const order=['callout','body','word','head'];
+    let type=frame?'image':order.find(k=>{const b=m.boxes[k];if(!b)return false;const o=k==='callout'?m.calloutOffset:(SLIDE_LAYOUT.get(index)||{})[k]||{x:0,y:0};return p.x>=b.x+(o.x||0)&&p.x<=b.x+b.w+(o.x||0)&&p.y>=b.y+(o.y||0)&&p.y<=b.y+b.h+(o.y||0)});
+    if(!type)return;
+    drag={type,frame,start:p,last:p};canvas.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag)return;const p=point(e),dx=p.x-drag.last.x,dy=p.y-drag.last.y;
+    if(drag.type==='image'){
+      const f=drag.frame,im=f.im,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,rect=smartRect(im,f.w/f.h);
+      const focus=FOCUS.get(im)||{x:.5,y:.5};
+      FOCUS.set(im,{...focus,x:Math.max(0,Math.min(1,focus.x-dx*rect[2]/(f.w*iw))),y:Math.max(0,Math.min(1,focus.y-dy*rect[3]/(f.h*ih))),manual:true});
+    }else{
+      const layout=SLIDE_LAYOUT.get(index)||{};
+      layout[drag.type]=layout[drag.type]||{x:0,y:0};
+      layout[drag.type].x+=dx;layout[drag.type].y+=dy;SLIDE_LAYOUT.set(index,layout);
+    }
+    drag.last=p;
+    const fresh=slide(block,index,count,auto),ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,W,H);ctx.drawImage(fresh,0,0);canvas._editMeta=fresh._editMeta;
+    e.preventDefault();
+  });
+  const stop=()=>{drag=null};
+  canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 }
 
 $('go').onclick=async()=>{
@@ -366,7 +375,9 @@ $('go').onclick=async()=>{
   const out=$('out');out.innerHTML='';files=[];
   for(let i=0;i<blocks.length;i++){
     const cv=slide(blocks[i],i,blocks.length,auto);
-    const im=new Image();im.src=cv.toDataURL('image/png');out.appendChild(im);
+    cv.style.cursor='grab';cv.setAttribute('aria-label','Перетащи фото или текстовый блок, чтобы изменить его положение');
+    out.appendChild(cv);enableTouchEditor(cv,blocks[i],i,blocks.length,auto,files);
+    const hint=document.createElement('p');hint.className='edit-hint';hint.textContent='Редактирование: перетаскивай фото внутри рамки или двигай текстовые блоки пальцем. Изменения попадут в сохранённый слайд.';out.appendChild(hint);
     const p=document.createElement('p');p.textContent='Слайд '+(i+1);out.appendChild(p);
     const b=await new Promise(r=>cv.toBlob(r,'image/png'));
     files.push(new File([b],'slide-'+(i+1)+'.png',{type:'image/png'}));
