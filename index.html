@@ -64,7 +64,7 @@ button.sec{background:transparent;color:#E4B18E;border:1px solid #745747}
 <input type="file" id="imgs" accept="image/*" multiple>
 <div class="thumbs" id="thumbs"></div>
 <button class="sec" id="clr">Очистить фото</button>
-<p class="hint">Можно добавлять сколько угодно, в несколько заходов. Нумеруются по порядку.</p>
+<p class="hint">Можно добавлять сколько угодно, в несколько заходов. Нумеруются по порядку. Умная обрезка старается сохранить лица, если браузер поддерживает распознавание. Для точной настройки нажми на миниатюре на главный объект или лицо.</p>
 </div>
 
 <div class="card">
@@ -104,7 +104,7 @@ $('imgs').onchange=e=>{
     const url=URL.createObjectURL(file),im=new Image();
     im.onload=()=>{
       images.push(im);
-      detectSmartFocus(im);
+      FOCUS_TASKS.set(im,detectSmartFocus(im));
       const d=document.createElement('div');
       const badge=document.createElement('span');badge.textContent=images.length;
       const thumb=document.createElement('img');thumb.src=url;thumb.alt='Фото '+images.length;
@@ -198,7 +198,7 @@ function tw(c,s,f,ls){c.font=f;let w=0;for(const ch of s)w+=c.measureText(ch).wi
 function dt(c,s,x,y,f,ls,col){c.font=f;c.fillStyle=col;if(!ls){c.fillText(s,x,y);return}for(const ch of s){c.fillText(ch,x,y);x+=c.measureText(ch).width+ls}}
 function wrap(c,s,max,f,ls){const o=[];let l='';for(const w of s.split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(tw(c,t,f,ls)>max&&l){o.push(l);l=w}else l=t}if(l)o.push(l);return o}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-const FOCUS=new Map();
+const FOCUS=new Map(),FOCUS_TASKS=new WeakMap();
 async function detectSmartFocus(im){
   try{
     if(!('FaceDetector' in window))return;
@@ -208,7 +208,7 @@ async function detectSmartFocus(im){
     const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
     const weighted=faces.map(f=>{const b=f.boundingBox;const area=b.width*b.height;return {x:(b.x+b.width/2)/iw,y:(b.y+b.height/2)/ih,w:area}});
     const total=weighted.reduce((a,f)=>a+f.w,0);
-    FOCUS.set(im,{x:weighted.reduce((a,f)=>a+f.x*f.w,0)/total,y:weighted.reduce((a,f)=>a+f.y*f.w,0)/total,automatic:true});
+    if(!FOCUS.get(im)?.manual)FOCUS.set(im,{x:weighted.reduce((a,f)=>a+f.x*f.w,0)/total,y:weighted.reduce((a,f)=>a+f.y*f.w,0)/total,automatic:true});
   }catch(e){}
 }
 function smartRect(im,ar){
@@ -327,6 +327,7 @@ $('go').onclick=async()=>{
   const blocks=raw.split(/\n\s*-{3,}\s*\n/).map(b=>b.trim()).filter(Boolean);
   const auto=!/\[\d[\d\s,]*!?\]/.test(raw);
   try{for(const f of ['OvR','OvL','OvB','Alx'])await document.fonts.load('40px '+f,'Привет Abc →')}catch(e){}
+  await Promise.all(images.map(im=>FOCUS_TASKS.get(im)||Promise.resolve()));
   const out=$('out');out.innerHTML='';files=[];
   for(let i=0;i<blocks.length;i++){
     const cv=slide(blocks[i],i,blocks.length,auto);
