@@ -226,14 +226,14 @@ function cover(c,im,x,y,w,h){const r=smartRect(im,w/h);c.drawImage(im,r[0],r[1],
 function lay(c,P,y0,draw){
   let hs=80,lines=[];
   if(P.head){
-    for(const s of [80,70,62]){hs=s;lines=wrap(c,P.head,900,F(s,'OvR'),-0.03*s);if(lines.length<=(s==80?2:3))break}
+    for(const size of [84,76,68]){hs=size;lines=wrap(c,P.head,900,F(size,'OvR'),-0.03*size);if(lines.length<=(size===84?2:3))break}
   }
   const ls=-0.03*hs,step=0.85*hs,bf0=y0+hs*0.8,bl=lines.length?bf0+(lines.length-1)*step:bf0;
   const hf=F(hs,'OvR'),last=lines.length?lines[lines.length-1]:'';
   const xe=lines.length?M+tw(c,last,hf,ls):M;
   let wf='',ww=0,wx=M,wy=bl,wb=bl;
   if(P.word){
-    let ws=210;
+    let ws=P.scriptSize||260;
     const room=900;
     wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width;
     if(ww>room){ws=Math.max(145,ws*room/ww);wf=F(ws,'Alx');c.font=wf;ww=c.measureText(P.word).width}
@@ -246,9 +246,10 @@ function lay(c,P,y0,draw){
     if(P.word)dt(c,P.word,wx,wy,wf,0,C.w);
   }
   let y=Math.max(lines.length?bl+hs*.22:bf0,wb)+36;
+  const bodySize=P.bodySize||32,bodyStep=Math.round(bodySize*1.16);
   for(const l of P.body){
-    if(!l.trim()){y+=18;continue}
-    for(const x of wrap(c,l,900,F(32,'OvR'),-0.48)){if(draw)dt(c,x,M,y+26,F(32,'OvR'),-0.48,C.t);y+=37}
+    if(!l.trim()){y+=14;continue}
+    for(const x of wrap(c,l,900,F(bodySize,'OvR'),-0.48)){if(draw)dt(c,x,M,y+bodySize-4,F(bodySize,'OvR'),-0.48,C.t);y+=bodyStep}
   }
   return y;
 }
@@ -273,7 +274,7 @@ function slide(block,i,n,auto){
   L.forEach(l=>{if(/^>/.test(l))callout.push(l.replace(/^>\s*/,''));else if(/^кнопка:/i.test(l))pill=l.replace(/^кнопка:\s*/i,'');else body.push(l)});
   if(callout.length){const first=callout[0].match(/^\[([^\]]+)\]\s*(.*)$/);if(first){calloutLabel=first[1];callout[0]=first[2];if(!callout[0])callout.shift();}}
   while(body.length&&!body[body.length-1].trim())body.pop();
-  const P={head,word,body};
+  const P={head,word,body,bodySize:32,scriptSize:260};
   const subscribeEnabled=$('subscribeEnabled')?.checked&&i===n-1;
   const subscribeText=$('subscribeText')?.value.trim()||'Подписаться на @INNA.BRY';
   const buttonText=pill||(subscribeEnabled?subscribeText:'');
@@ -282,25 +283,40 @@ function slide(block,i,n,auto){
   const buttonLines=buttonText?wrap(c,buttonText,820,F(32,'OvB'),0):[];
   const buttonH=buttonText?Math.max(88,buttonLines.length*40+34):0;
   const gapCallout=cl.length?24:0,gapButton=buttonText?24:0;
-  const footerTop=1290,contentBottom=footerTop-24;
-  const contentH=calloutH+gapCallout+buttonH+gapButton;
+  const stackBottom=1275;
+  const stackH=calloutH+gapCallout+buttonH+gapButton;
+  const stackTop=stackBottom-stackH;
   const h=lay(c,P,0,false);
-  let y0;
-  if(im&&full){
-    cover(c,im,0,0,W,H);
-    const g=c.createLinearGradient(0,H*0.6,0,H);
-    g.addColorStop(0,'rgba(20,13,10,0)');g.addColorStop(0.55,'rgba(20,13,10,0.88)');g.addColorStop(1,'#140D0A');
-    c.fillStyle=g;c.fillRect(0,H*0.6,W,H*0.4);
-    y0=contentBottom-contentH-h;
-  }else{
-    const imageBottom=im?615:150;
-    const available=contentBottom-imageBottom;
-    const total=h+contentH;
-    y0=imageBottom+Math.max(12,(available-total)/2);
-    if(total>available)y0=imageBottom+12;
+  const imageBottom=im?615:150;
+  if(im){
+    const y=120,frameH=450;
+    if(ims.length>1){
+      const gap=18,x=M,w=900,hh=(frameH-gap)/2,ww=(w-gap)/2;
+      const cells=ims.length===2?[[x,y,ww,frameH],[x+ww+gap,y,ww,frameH]]:
+        ims.length===3?[[x,y,ww,hh],[x,y+hh+gap,ww,hh],[x+ww+gap,y,w-ww-gap,frameH]]:
+        [[x,y,ww,hh],[x+ww+gap,y,ww,hh],[x,y+hh+gap,ww,hh],[x+ww+gap,y+hh+gap,ww,hh]];
+      cells.forEach((q,k)=>{if(!ims[k])return;c.save();rr(c,q[0],q[1],q[2],q[3],18);c.clip();cover(c,ims[k],q[0],q[1],q[2],q[3]);c.restore();c.strokeStyle=C.fr;c.lineWidth=3;rr(c,q[0]+1.5,q[1]+1.5,q[2]-3,q[3]-3,16);c.stroke()});
+    }else{
+      const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,ar=iw/ih;
+      let x=M,w=900,h=frameH,drawMode='cover';
+      if(ar<0.88){w=Math.min(450,frameH*ar);x=(W-w)/2;drawMode='contain'}
+      else if(ar<1.18){w=450;x=(W-w)/2;drawMode='contain'}
+      c.save();rr(c,x,y,w,h,18);c.clip();
+      if(drawMode==='contain'){
+        const scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;
+        c.fillStyle=C.bg;c.fillRect(x,y,w,h);c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+      }else cover(c,im,x,y,w,h);
+      c.restore();c.strokeStyle=C.fr;c.lineWidth=3;rr(c,x+1.5,y+1.5,w-3,h-3,16);c.stroke();
+    }
   }
+  let y0=imageBottom+Math.max(28,(stackTop-38-imageBottom-h)/2);
+  if(y0+h>stackTop-38){
+    P.bodySize=30;
+    y0=imageBottom+Math.max(18,(stackTop-38-imageBottom-lay(c,P,0,false))/2);
+  }
+  if(y0+lay(c,P,0,false)>stackTop-24 && P.word.length>0)P.scriptSize=230;
   const bodyBottom=lay(c,P,y0,true);
-  let boxY=bodyBottom+gapCallout;
+  let boxY=stackTop;
   if(cl.length){
     c.fillStyle='rgba(143,48,26,0.28)';c.fillRect(M,boxY,900,calloutH);
     c.fillStyle=C.w;c.fillRect(M,boxY,4,calloutH);
@@ -310,9 +326,16 @@ function slide(block,i,n,auto){
   }
   if(buttonText){
     const f=F(32,'OvB');
-    c.fillStyle=C.h;rr(c,M,boxY,900,buttonH,44);c.fill();
+    c.fillStyle=C.pill;rr(c,M,boxY,900,buttonH,44);c.fill();
     buttonLines.forEach((line,k)=>dt(c,line,M+34,boxY+38+k*40,f,0,C.bg));
   }
+  c.textBaseline='middle';
+  dt(c,$('handle').value,M,65,F(24,'OvL'),0,C.t);
+  const pg=(i+1)+' / '+n;dt(c,pg,990-tw(c,pg,F(24,'OvL'),0),65,F(24,'OvL'),0,C.t);
+  dt(c,$('save').value,M,1350,F(26,'OvL'),0,C.t);
+  if(i<n-1){const label='листай →';dt(c,label,990-tw(c,label,F(26,'OvR'),0),1350,F(26,'OvR'),0,C.t)}
+  return cv;
+}
   c.textBaseline='middle';
   dt(c,$('handle').value,M,65,F(24,'OvL'),0,C.t);
   const pg=(i+1)+' / '+n;dt(c,pg,990-tw(c,pg,F(24,'OvL'),0),65,F(24,'OvL'),0,C.t);
