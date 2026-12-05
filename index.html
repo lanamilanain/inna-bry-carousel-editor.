@@ -240,7 +240,7 @@ function lay(c,P,y0,draw){
   if(draw&&P.word){c.save();c.translate(O.word?.x||0,O.word?.y||0);dt(c,P.word,wx,wy,wf,0,C.w);c.restore()}
   let y=Math.max(lines.length?bl+hs*.22:bf0,wb)+36;
   const bodySize=P.bodySize||32,bodyStep=Math.round(bodySize*1.16),bodyTop=y;
-  for(const l of P.body){if(!l.trim()){y+=14;continue}for(const x of wrap(c,l,900,F(bodySize,'OvR'),-.48)){if(draw){c.save();c.translate(O.body?.x||0,O.body?.y||0);dt(c,x,M,y+bodySize-4,F(bodySize,'OvR'),-.48,C.t);c.restore()}y+=bodyStep}}
+  for(const l of P.body){if(!l.trim()){y+=14;continue}for(const x of wrap(c,l,900,F(bodySize,'OvR'),-.48)){if(draw){c.save();c.translate(0,O.body?.y||0);dt(c,x,M,y+bodySize-4,F(bodySize,'OvR'),-.48,C.t);c.restore()}y+=bodyStep}}
   P.boxes={head:headBox,word:wordBox,body:{x:M,y:bodyTop-6,w:900,h:Math.max(36,y-bodyTop)}};
   return y;
 }
@@ -348,7 +348,7 @@ function enableTouchEditor(canvas,block,index,count,auto,filesRef){
     const m=canvas._editMeta;if(!m)return;const p=point(e);
     const frame=m.frames.find(f=>p.x>=f.x&&p.x<=f.x+f.w&&p.y>=f.y&&p.y<=f.y+f.h);
     const order=['button','callout','body','word','head'];
-    let type=frame?'image':order.find(k=>{const b=m.boxes[k];if(!b)return false;const o=k==='callout'?m.calloutOffset:(SLIDE_LAYOUT.get(index)||{})[k]||{x:0,y:0};return p.x>=b.x+(o.x||0)&&p.x<=b.x+b.w+(o.x||0)&&p.y>=b.y+(o.y||0)&&p.y<=b.y+b.h+(o.y||0)});
+    let type=frame?'image':order.find(k=>{const b=m.boxes[k];if(!b)return false;const o=k==='callout'?m.calloutOffset:(SLIDE_LAYOUT.get(index)||{})[k]||{x:0,y:0};if(k==='body')o.x=0;return p.x>=b.x+(o.x||0)&&p.x<=b.x+b.w+(o.x||0)&&p.y>=b.y+(o.y||0)&&p.y<=b.y+b.h+(o.y||0)});
     if(!type)return;
     drag={type,frame,start:p,last:p};canvas.setPointerCapture(e.pointerId);e.preventDefault();
   });
@@ -361,7 +361,8 @@ function enableTouchEditor(canvas,block,index,count,auto,filesRef){
     }else{
       const layout=SLIDE_LAYOUT.get(index)||{};
       layout[drag.type]=layout[drag.type]||{x:0,y:0};
-      layout[drag.type].x+=dx;layout[drag.type].y+=dy;SLIDE_LAYOUT.set(index,layout);
+      if(drag.type!=='body')layout[drag.type].x+=dx;else layout[drag.type].x=0;
+      layout[drag.type].y+=dy;SLIDE_LAYOUT.set(index,layout);
     }
     drag.last=p;
     const fresh=slide(block,index,count,auto),ctx=canvas.getContext('2d');
