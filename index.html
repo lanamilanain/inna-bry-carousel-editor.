@@ -265,7 +265,13 @@ async function shareFiles(fl){
 $('go').onclick=async()=>{
   const raw=ta.value.trim();
   if(!raw){alert('Сначала вставь текст');ta.focus();return}
-  const blocks=raw.split(/\n\s*-{3,}\s*\n/).map(b=>b.trim()).filter(Boolean);
+  let blocks=raw.split(/\n\s*-{3,}\s*\n/).map(b=>b.trim()).filter(Boolean);
+  // Gemini иногда возвращает явные заголовки «Слайд 1», но пропускает разделители ---.
+  // В таком случае восстанавливаем границы слайдов по этим заголовкам.
+  if(blocks.length===1 && /^Слайд\s+\d+\s*[.:—–-]/mi.test(raw)){
+    blocks=raw.replace(/\r/g,'').split(/(?=^Слайд\s+\d+\s*[.:—–-])/mi).map(b=>b.trim()).filter(Boolean);
+  }
+  blocks=blocks.map(b=>b.replace(/^Слайд\s+\d+\s*[.:—–-]\s*/i,'').trim()).filter(Boolean);
   const auto=!/\[[\d\s,]+!?\]/.test(raw);
   const btn=$('go');btn.disabled=true;btn.textContent='Собираю...';
   try{for(const f of ['OvR','OvL','OvB','Alx'])await document.fonts.load('40px '+f,'Привет Abc →')}catch(e){}
