@@ -307,7 +307,11 @@ function slide(block,i,n,auto){
     P.bodySize=30;
     y0=imageBottom+Math.max(18,(stackTop-38-imageBottom-lay(c,P,0,false))/2);
   }
-  if(y0+lay(c,P,0,false)>stackTop-24 && P.word.length>0)P.scriptSize=230;
+  if(y0+lay(c,P,0,false)>stackTop-24){
+    P.bodySize=27;P.scriptSize=190;
+    const compactH=lay(c,P,0,false);
+    y0=imageBottom+Math.max(14,stackTop-28-imageBottom-compactH);
+  }
   const bodyBottom=lay(c,P,y0,true);
   let boxY=stackTop;
   const calloutOffset=P.offsets.callout||{x:0,y:0};
@@ -320,17 +324,20 @@ function slide(block,i,n,auto){
     cl.forEach((line,k)=>dt(c,line,M+38,boxY+(calloutLabel?82:52)+k*37,F(32,'OvR'),-.48,C.t));
     c.restore();boxY+=calloutH+gapButton;
   }
+  const buttonBox=buttonText?{x:M,y:boxY,w:900,h:buttonH}:null;
   if(buttonText){
-    const f=F(32,'OvB');
+    const f=F(32,'OvB'),buttonOffset=P.offsets.button||{x:0,y:0};
+    c.save();c.translate(buttonOffset.x||0,buttonOffset.y||0);
     c.fillStyle=C.pill;rr(c,M,boxY,900,buttonH,44);c.fill();
     buttonLines.forEach((line,k)=>dt(c,line,M+34,boxY+38+k*40,f,0,C.bg));
+    c.restore();
   }
   c.textBaseline='middle';
   dt(c,$('handle').value,M,65,F(24,'OvL'),0,C.t);
   const pg=(i+1)+' / '+n;dt(c,pg,990-tw(c,pg,F(24,'OvL'),0),65,F(24,'OvL'),0,C.t);
   dt(c,$('save').value,M,1350,F(26,'OvL'),0,C.t);
   if(i<n-1){const label='листай →';dt(c,label,990-tw(c,label,F(26,'OvR'),0),1350,F(26,'OvR'),0,C.t)}
-  cv._editMeta={index:i,frames:imageFrames,boxes:{...P.boxes,callout:calloutH?calloutBox:null},calloutOffset};
+  cv._editMeta={index:i,frames:imageFrames,boxes:{...P.boxes,callout:calloutH?calloutBox:null,button:buttonBox},calloutOffset};
   return cv;
 }
 
@@ -340,7 +347,7 @@ function enableTouchEditor(canvas,block,index,count,auto,filesRef){
   canvas.addEventListener('pointerdown',e=>{
     const m=canvas._editMeta;if(!m)return;const p=point(e);
     const frame=m.frames.find(f=>p.x>=f.x&&p.x<=f.x+f.w&&p.y>=f.y&&p.y<=f.y+f.h);
-    const order=['callout','body','word','head'];
+    const order=['button','callout','body','word','head'];
     let type=frame?'image':order.find(k=>{const b=m.boxes[k];if(!b)return false;const o=k==='callout'?m.calloutOffset:(SLIDE_LAYOUT.get(index)||{})[k]||{x:0,y:0};return p.x>=b.x+(o.x||0)&&p.x<=b.x+b.w+(o.x||0)&&p.y>=b.y+(o.y||0)&&p.y<=b.y+b.h+(o.y||0)});
     if(!type)return;
     drag={type,frame,start:p,last:p};canvas.setPointerCapture(e.pointerId);e.preventDefault();
