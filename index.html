@@ -273,7 +273,7 @@ function slide(block,i,n,auto){
   const cl=callout.length?wrap(c,callout.join(' '),900-4-56,F(32,'OvR'),-0.48):[];
   const calloutH=cl.length?cl.length*37+52+(calloutLabel?42:0):0;
   const buttonLines=buttonText?wrap(c,buttonText,820,F(32,'OvB'),0):[];
-  const buttonH=buttonText?Math.max(88,buttonLines.length*40+34):0;
+  const buttonH=buttonText?(subscribeEnabled?216:Math.max(88,buttonLines.length*40+34)):0;
   const gapCallout=cl.length?24:0,gapButton=buttonText?24:0;
   const stackBottom=1275;
   const stackH=calloutH+gapCallout+buttonH+gapButton;
@@ -326,10 +326,27 @@ function slide(block,i,n,auto){
   }
   const buttonBox=buttonText?{x:M,y:boxY,w:900,h:buttonH}:null;
   if(buttonText){
-    const f=F(32,'OvB'),buttonOffset=P.offsets.button||{x:0,y:0};
+    const buttonOffset=P.offsets.button||{x:0,y:0};
     c.save();c.translate(buttonOffset.x||0,buttonOffset.y||0);
-    c.fillStyle=C.pill;rr(c,M,boxY,900,buttonH,44);c.fill();
-    buttonLines.forEach((line,k)=>dt(c,line,M+34,boxY+38+k*40,f,0,C.bg));
+    if(subscribeEnabled){
+      rr(c,M+2,boxY+2,896,212,108);c.fillStyle='#210E08';c.fill();
+      c.strokeStyle='#B7470B';c.lineWidth=3;rr(c,M+2,boxY+2,896,212,108);c.stroke();
+      c.strokeStyle='#E66B19';c.lineWidth=1.5;rr(c,M+7,boxY+7,886,202,101);c.stroke();
+      const tx=M+86,base=boxY+133;
+      c.textBaseline='alphabetic';c.textAlign='left';
+      c.font=F(50,'OvR');c.fillStyle='#F6CC85';
+      const lead='Подписаться на ';c.fillText(lead,tx,base);
+      const leadW=c.measureText(lead).width;
+      c.font=F(50,'OvB');c.fillStyle='#FFAE45';c.fillText('INNA.BRY',tx+leadW,base);
+      const cx=M+815,cy=boxY+108;
+      c.beginPath();c.arc(cx,cy,45,0,Math.PI*2);c.fillStyle='#FFAE45';c.fill();
+      c.strokeStyle='#160B06';c.lineWidth=6;c.lineCap='square';c.lineJoin='miter';
+      c.beginPath();c.moveTo(cx-25,cy);c.lineTo(cx+22,cy);c.lineTo(cx+7,cy-15);c.moveTo(cx+22,cy);c.lineTo(cx+7,cy+15);c.stroke();
+    }else{
+      const f=F(32,'OvB');
+      c.fillStyle=C.pill;rr(c,M,boxY,900,buttonH,44);c.fill();
+      buttonLines.forEach((line,k)=>dt(c,line,M+34,boxY+38+k*40,f,0,C.bg));
+    }
     c.restore();
   }
   c.textBaseline='middle';
